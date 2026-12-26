@@ -1,0 +1,47 @@
+# Reads the job lists about every 15 minutes on GitHub's servers and sends new jobs to the phone. The PC can stay off.
+# Needs one repository secret: NTFY_TOPIC. What was already sent is kept in state.json on the branch "state".
+name: job alerts
+on:
+  schedule:
+    - cron: "4,19,34,49 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: job-alerts
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python tests/test_alerts.py
+      - name: Load what was already sent
+        run: |
+          if git ls-remote --exit-code --heads origin state > /dev/null; then
+            git fetch --quiet --depth=1 origin state
+            git show FETCH_HEAD:state.json > state.json
+          elif [ $? -ne 2 ]; then
+            echo "The saved state can't be reached. Stopped, so that nothing is sent twice."; exit 1
+          fi
+      - name: Check the lists
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python alerts.py check
+      - name: Save what was sent
+        if: always() && hashFiles('state.json') != ''
+        run: |
+          mkdir ../save && cp state.json ../save/ && cd ../save
+          git init --quiet -b state && git add state.json
+          git -c user.name="job alerts" -c user.email="job-alerts@users.noreply.github.com" commit --quiet -m "State"
+          git push --quiet --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" state
+      - name: Keep the schedule on (GitHub stops it after 60 quiet days)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable watch.yml --repo "${{ github.repository }}" || true

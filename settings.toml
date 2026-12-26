@@ -1,0 +1,64 @@
+# What you get alerts for. Change it, save it, push it: the next run uses it.
+#
+# The rules (alerts.py, "which jobs are wanted"):
+#   Germany:  internships, theses, working-student and part-time jobs, every field, every language.
+#   Abroad:   only fully remote jobs you may do from Germany, in English, every field.
+
+# Titles with one of these words are never sent, e.g. ["sales", "call center"].
+skip_words = []
+# Freelance and contractor jobs: a student residence permit may not allow self-employment.
+skip_freelance = true
+
+# ntfy is free for 250 messages a day. The first jobs of a run come one by one, the rest together in lists.
+singles_per_run = 10
+singles_per_day = 180
+messages_per_day = 230
+
+# minutes = how often a list is read. on = false switches a list off.
+[source.jobwatcher_student]   # company career pages in Germany, found by the public jobwatcher project
+minutes = 15
+url = "https://raw.githubusercontent.com/Aditya74747/jobwatcher/state/open-jobs.json"
+
+[source.jobwatcher_remote]
+minutes = 15
+url = "https://raw.githubusercontent.com/Aditya74747/jobwatcher/state/open-jobs-fulltime.json"
+
+[source.arbeitnow]
+minutes = 30
+pages = 3
+
+[source.eures]                # the EU's job portal, with the jobs of the German employment agency
+minutes = 120
+words = ["Werkstudent", "Werkstudentin", "Praktikum", "Praktikant", "Internship", "Masterarbeit", "Studentische"]
+
+[source.himalayas]
+minutes = 60
+pages = 3
+
+[source.jobicy]
+minutes = 60
+
+[source.remoteok]
+minutes = 60
+
+[source.workingnomads]
+minutes = 120
+
+[source.weworkremotely]
+minutes = 60
+
+# ---- start-ups ----
+[source.investors]            # job pages of start-up investors: all the start-ups they have money in
+minutes = 60
+pages = ["jobs.pointnine.com", "careers.atomico.com", "jobs.earlybird.com", "jobs.hvcapital.com", "talent.seedcamp.com", "careers.speedinvest.com",
+         "jobs.accel.com", "jobs.b2venture.vc", "careers.antler.co", "jobs.dawncapital.com", "jobs.planet-a.com", "jobs.generalcatalyst.com",
+         "careers.crane.vc", "jobs.headline.com"]
+
+[source.berlinstartupjobs]
+minutes = 60
+
+[source.ycombinator]
+minutes = 180
+
+[source.hackernews]
+minutes = 180
