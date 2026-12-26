@@ -19,51 +19,31 @@ def check(name, got, want):
         print("WRONG", name, "\n  got ", got, "\n  want", want)
 
 
-S = {"skip_words": [], "skip_freelance": True, "singles_per_run": 3, "singles_per_day": 100, "messages_per_day": 200}
-EN = "We are looking for you. You will work with our team and have the time to learn what we do for the customers that we serve."
-DE = "Wir suchen dich für unser Team. Du arbeitest mit den Kunden und hast Zeit, die Produkte und das Team kennen zu lernen, die wir im Haus haben."
-FR = "Nous cherchons une personne pour notre équipe. Vous travaillez avec les clients et vous êtes dans une entreprise qui aime le travail."
-j = lambda title, place="Berlin", market="de", desc="", types=(), remote=False, open_to=None, employer="Muster GmbH": a.job("x", title, employer, place, "https://example.com/1", desc, types, market, remote, open_to)
+S = {"skip_words": [], "singles_per_run": 3, "singles_per_day": 100, "messages_per_day": 200}
+j = lambda title, employer="Universität Musterstadt", place="Berlin", market="de", desc="": a.job("x", title, employer, place, "https://example.com/1", desc, market)
 w = lambda *p, **k: a.wanted(j(*p, **k), S)
+YES = "Research assistant"
 
-# Germany: student and part-time jobs, every field, every language
-check("working student", w("Werkstudent Maschinenbau (m/w/d)", desc=DE), "Working student")
-check("internship", w("Praktikum HR (m/w/d)"), "Internship")
-check("thesis", w("Masterarbeit im Bereich Akustik"), "Thesis")
-check("part-time", w("Kassierer (m/w/d) in Teilzeit"), "Part-time")
-check("part-time tag", w("Office Assistant", types=["parttime permanent"]), "Part-time")
-check("full-time in Germany", w("Data Engineer (m/w/d)"), "")
-check("full-time remote for Germany only", w("Data Engineer", place="Remote", remote=True, open_to=["Germany"], desc=EN), "")
-check("part-time remote for Germany only", w("Data Analyst part-time", place="Remote", remote=True, open_to=["Germany"]), "Part-time")
-check("small town", w("Werkstudent Einkauf", place="Bad Salzungen"), "Working student")
-check("no place", w("Werkstudent Einkauf", place=""), "Working student")
-check("wrong tag", w("Senior Manager, Trade Marketing (12-Month Contract)", types=["Intern"]), "")
-check("apprenticeship", w("Ausbildung zum Industriekaufmann", types=["hilfstätigkeit / student", "internship"]), "")
-check("internal is no intern", w("Internal Auditor"), "")
-check("Swiss university", w("Studentische Mitarbeiterin Website", place="", employer="Hochschule Luzern"), "")
-# Abroad: fully remote, may be done from Germany, English
-far = dict(place="Remote", market="", remote=True, desc=EN)
-check("Europe", w("Accountant", open_to=["Europe"], **far), "Remote")
-check("world", w("Nurse Educator", open_to=["Anywhere in the World"], **far), "Remote")
-check("several countries with Germany", w("Designer", open_to=["Spain", "Germany"], **far), "Remote")
-check("without Germany", w("Designer", open_to=["Spain", "France"], **far), "")
-check("USA", w("Designer", open_to=["USA"], **far), "")
-check("anywhere in the US", w("Designer", open_to=["Anywhere in PT", "MT", "ET in the United States"], **far), "")
-check("remote internship", w("Marketing Intern", open_to=["Europe"], **far), "Remote / Internship")
-check("on site abroad", w("Marketing Intern", place="Paris, France", market="fr", desc=EN), "")
-check("student job, remote abroad", w("Founder Associate Intern", place="Zürich, Remote", remote=True), "Remote / Internship")
-check("full-time, Paris remote", w("Accountant", place="Paris, Remote", market="fr", remote=True, desc=EN), "")
-check("hybrid", w("Marketing Intern", place="Vienna, Hybrid", remote=True), "")
-check("French ad", w("Comptable", open_to=["Europe"], **{**far, "desc": FR}), "")
-check("needs French", w("Support Agent", open_to=["Europe"], **{**far, "desc": EN + " Fluent French is needed."}), "")
-check("German a plus", w("Support Agent", open_to=["Europe"], **{**far, "desc": EN + " Fluent German is a plus."}), "Remote")
-check("language in the title", w("German-speaking Sales Agent", open_to=["Europe"], **far), "")
-check("country in the title", w("Solutions Architect - Israel", open_to=["EMEA"], **far), "")
-check("freelance", w("Designer", types=["Contractor"], open_to=["Europe"], **far), "")
-check("own skip words", a.wanted(j("Werkstudent Sales"), {**S, "skip_words": ["sales"]}), "")
+for title in ("Studentische Hilfskraft (m/w/d)", "Studentische Hilfskräfte im Bereich Akustik", "Studentische*r Mitarbeiter*in Labor", "Studentische Beschäftigung mit 40 Monatsstunden",
+              "Studentische oder wissenschaftliche Hilfskraft", "Student assistant (80 hours per month)", "Student or Research Assistant (f/m/d)"):
+    check(title, w(title), YES)
+for title in ("HiWi: Python", "Wissenschaftliche Hilfskraft (w/m/d)", "Student Research Assistant", "Research Assistant (m/f/d) Biology", "SHK Data Science"):
+    check("whoever the employer is: " + title, w(title, "Muster GmbH"), YES)
+for title in ("Hilfskraft Produktion (m/w/d) dringend", "Werkstudent Einkauf", "Praktikum HR", "Data Engineer", "Masterarbeit Akustik", "Personal Assistant", "Professur für Statistik"):
+    check("not: " + title, w(title), "")
+check("student help in a shop", w("Studentische Hilfskraft Verkauf", "Muster Möbel GmbH"), "")
+check("employer not named", w("Studentische Hilfskraft", ""), YES)
+for title in ("Wissenschaftliche:r Mitarbeiter:in (m/w/d)", "Research Associate", "PhD Student / Research Assistant (f/m/d)", "Research Assistant/Doctoral Student", "Research Assistant (m/w/d), EG 13 TV-H"):
+    check("needs a master's degree: " + title, w(title), "")
+check("needs a master's degree, says the ad", w("Research Assistant (m/f/d)", desc="Salary group E 13 TV-L, full time"), "")
+check("switched on", a.wanted(j("Wissenschaftliche Mitarbeiterin"), {**S, "graduates": True}), "Research associate")
+check("Switzerland", w("Student Research Assistant", "Universität St.Gallen", "St.Gallen"), "")
+check("Switzerland, no place", w("Studentische Mitarbeiterin", "Hochschule Luzern", ""), "")
+check("Paris", w("Research Assistant", place="Paris, France", market="fr"), "")
+check("own skip words", a.wanted(j("Studentische Hilfskraft Chemie"), {**S, "skip_words": ["chemie"]}), "")
 # One job in two lists
-check("same job", a.key(j("Werkstudent (m/w/d) Einkauf")) == a.key(j("Werkstudent Einkauf (w/m/d)", employer="Muster")), True)
-check("other job", a.key(j("Werkstudent Einkauf")) == a.key(j("Werkstudent Verkauf")), False)
+check("same job", a.key(j("Zittau Studentische Hilfskraft Simulation", "Fraunhofer", "Zittau, Germany")) == a.key(j("Studentische Hilfskraft (m/w/d): Simulation", "Fraunhofer-Gesellschaft e.V.", "Saxony, Germany")), True)
+check("other job", a.key(j("Studentische Hilfskraft Labor")) == a.key(j("Studentische Hilfskraft Archiv")), False)
 
 
 def run(state, now, lists, post, settings=None):
@@ -75,7 +55,7 @@ def run(state, now, lists, post, settings=None):
 
 # The first run is silent (one message), then only what is new; bundles keep every link; nothing is lost when ntfy refuses
 sent, state, t0 = [], {}, datetime(2026, 12, 1, 8, tzinfo=timezone.utc)
-many = lambda n, m=0: [a.job("x", f"Werkstudent Nummer{i}", "Muster GmbH", "Berlin", f"https://example.com/{i}", market="de") for i in range(m, n)]
+many = lambda n, m=0: [a.job("x", f"HiWi Nummer{i}", "Muster GmbH", "Berlin", f"https://example.com/{i}", market="de") for i in range(m, n)]
 run(state, t0, {"one": (many(5), None)}, sent.append)
 check("first run", (len(sent), "it works" in sent[0]["title"]), (1, True))
 run(state, t0 + timedelta(minutes=15), {"one": (many(6), None)}, sent.append)
