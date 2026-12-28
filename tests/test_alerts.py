@@ -57,6 +57,9 @@ def run(state, now, lists, post, settings=None):
 sent, state, t0 = [], {}, datetime(2026, 12, 1, 8, tzinfo=timezone.utc)
 many = lambda n, m=0: [a.job("x", f"HiWi Nummer{i}", "Muster GmbH", "Berlin", f"https://example.com/{i}", market="de") for i in range(m, n)]
 run(state, t0, {"one": (many(5), None)}, sent.append)
+m = a.single({"label": "Research assistant", "title": "Studentische Hilfskraft Daten", "employer": "Universität Musterstadt", "place": "Berlin", "url": "https://example.com/1", "source": "hochschul-job.de"})
+check("the jobs page can read an alert", (m["title"], m["message"].split("\n"), m["click"]), ("🔬 HiWi · Universität Musterstadt", ["Studentische Hilfskraft Daten", "📍 Berlin", "via hochschul-job.de"], "https://example.com/1"))
+check("a notice is no job", " · " in a.single({"label": "Notice", "title": "x can't be read any more", "employer": "e", "place": "", "url": "https://ntfy.sh", "source": "job alerts"})["title"], False)
 check("first run", (len(sent), "it works" in sent[0]["title"]), (1, True))
 run(state, t0 + timedelta(minutes=15), {"one": (many(6), None)}, sent.append)
 check("not due yet", len(sent), 1)

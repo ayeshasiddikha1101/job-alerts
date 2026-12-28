@@ -180,8 +180,14 @@ def send(message):
 
 
 def single(j):
-    return {"title": f"{j['label']}: {j['title']}"[:200], "message": " · ".join(x for x in (j["employer"], j["place"], j["source"]) if x)[:500],
-            "click": j["url"], "tags": ["microscope" if j["label"].startswith("Research") else "bell"]}
+    """A job, written the way jobwatcher writes its alerts, so the page "Jobs & applications" of the Apply Assistant can read it:
+    "🔬 HiWi · employer", then the job's title, the place and the site it was found on. Notices keep a form that page skips."""
+    if not j["label"].startswith("Research") or not j["employer"]:
+        return {"title": f"{j['label']}: {j['title']}"[:200], "message": " · ".join(x for x in (j["employer"], j["place"], j["source"]) if x)[:500],
+                "click": j["url"], "tags": ["microscope" if j["label"].startswith("Research") else "bell"]}
+    kind = "HiWi" if j["label"] == "Research assistant" else j["label"]
+    lines = [j["title"][:300], f"📍 {j['place']}" if j["place"] else "", "" if j["source"] == "jobwatcher" else f"via {j['source']}"]
+    return {"title": f"🔬 {kind} · {j['employer']}"[:200], "message": "\n".join(x for x in lines if x)[:900], "click": j["url"]}
 
 
 def bundle(js):
